@@ -271,6 +271,7 @@ export default function (view) {
 
     function showOsd(focusElement) {
         Events.trigger(document, EventType.SHOW_VIDEO_OSD, [ true ]);
+        headerElement.classList.remove('osdHeader-backOnly');
         slideDownToShow(headerElement);
         showMainOsdControls(focusElement);
         resetIdle();
@@ -278,9 +279,28 @@ export default function (view) {
 
     function hideOsd() {
         Events.trigger(document, EventType.SHOW_VIDEO_OSD, [ false ]);
-        slideUpToHide(headerElement);
+        if (isUpNextVisible) {
+            headerElement.classList.add('osdHeader-backOnly');
+        } else {
+            slideUpToHide(headerElement);
+        }
         hideMainOsdControls();
         mouseManager.hideCursor();
+    }
+
+    /** Keeps the back button reachable while up next blocks the OSD. */
+    function setUpNextVisible(isVisible) {
+        isUpNextVisible = isVisible;
+        Events.trigger(document, EventType.SHOW_VIDEO_UP_NEXT, [ isVisible ]);
+
+        if (isVisible) {
+            if (headerElement.classList.contains('osdHeader-hidden')) {
+                headerElement.classList.add('osdHeader-backOnly');
+            }
+            slideDownToShow(headerElement);
+        } else if (headerElement.classList.contains('osdHeader-backOnly')) {
+            slideUpToHide(headerElement);
+        }
     }
 
     function toggleOsd() {
@@ -543,6 +563,7 @@ export default function (view) {
 
     function resetUpNextDialog() {
         comingUpNextDisplayed = false;
+        setUpNextVisible(false);
         const dlg = currentUpNextDialog;
 
         if (dlg) {
@@ -675,6 +696,7 @@ export default function (view) {
     }
 
     function onUpNextHidden() {
+        setUpNextVisible(false);
         if (currentVisibleMenu === 'upnext') {
             currentVisibleMenu = null;
         }
@@ -692,6 +714,7 @@ export default function (view) {
                         nextItem: nextItem
                     });
                     Events.on(currentUpNextDialog, 'hide', onUpNextHidden);
+                    if (player === currentPlayer) setUpNextVisible(true);
                 }, onUpNextHidden);
             }
         });
@@ -1621,6 +1644,7 @@ export default function (view) {
     let currentPlayer;
     let comingUpNextDisplayed;
     let currentUpNextDialog;
+    let isUpNextVisible = false;
     let isEnabled;
     let currentItem;
     let recordingButtonManager;
@@ -1754,6 +1778,7 @@ export default function (view) {
         stopOsdHideTimer();
         headerElement.classList.remove('osdHeader');
         headerElement.classList.remove('osdHeader-hidden');
+        headerElement.classList.remove('osdHeader-backOnly');
         /* eslint-disable-next-line compat/compat */
         dom.removeEventListener(document, window.PointerEvent ? 'pointermove' : 'mousemove', onPointerMove, {
             passive: true
