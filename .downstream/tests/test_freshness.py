@@ -16,11 +16,11 @@ import freshness as module
 class FreshnessTests(unittest.TestCase):
     def test_same_master_commit_is_current(self):
         with patch.object(module, 'remote_commit', return_value='a' * 40):
-            self.assertEqual(module.check('nightly', 'refs/heads/master', 'a' * 40)['current'], 'true')
+            self.assertEqual(module.check('edge', 'refs/heads/master', 'a' * 40)['current'], 'true')
 
     def test_master_moving_during_build_is_stale(self):
         with patch.object(module, 'remote_commit', return_value='b' * 40):
-            self.assertEqual(module.check('nightly', 'refs/heads/master', 'a' * 40)['current'], 'false')
+            self.assertEqual(module.check('edge', 'refs/heads/master', 'a' * 40)['current'], 'false')
 
     def test_new_release_is_stale_even_when_it_points_at_same_commit(self):
         with patch.object(module, 'resolve', return_value={'upstream_ref': 'refs/tags/v12.2'}), \
@@ -59,7 +59,7 @@ class FreshnessTests(unittest.TestCase):
     def test_network_error_does_not_become_current(self):
         with patch.object(module.subprocess, 'run', side_effect=subprocess.TimeoutExpired('git', 60)):
             with self.assertRaises(subprocess.TimeoutExpired):
-                module.check('nightly', 'refs/heads/master', 'a' * 40)
+                module.check('edge', 'refs/heads/master', 'a' * 40)
 
     def test_dispatch_is_fixed_repository_and_wakeup_only(self):
         response = Mock(status=204)
@@ -84,7 +84,7 @@ class FreshnessTests(unittest.TestCase):
 
     def test_main_dispatches_only_after_a_detected_change(self):
         for current in ['true', 'false']:
-            with patch.object(sys, 'argv', ['freshness.py', 'nightly', '--dispatch-if-changed']), \
+            with patch.object(sys, 'argv', ['freshness.py', 'edge', '--dispatch-if-changed']), \
                     patch.dict(os.environ, {'UPSTREAM_REF': 'refs/heads/master', 'UPSTREAM_SHA': 'a' * 40}), \
                     patch.object(module, 'check', return_value={'current': current}), \
                     patch.object(module, 'outputs'), patch.object(module, 'dispatch') as send:
@@ -92,7 +92,7 @@ class FreshnessTests(unittest.TestCase):
                 self.assertEqual(send.call_count, int(current == 'false'))
 
     def test_failed_check_never_dispatches_an_unverified_wakeup(self):
-        with patch.object(sys, 'argv', ['freshness.py', 'nightly', '--dispatch-if-changed']), \
+        with patch.object(sys, 'argv', ['freshness.py', 'edge', '--dispatch-if-changed']), \
                 patch.dict(os.environ, {'UPSTREAM_REF': 'refs/heads/master', 'UPSTREAM_SHA': 'a' * 40}), \
                 patch.object(module, 'check', side_effect=OSError('offline')), \
                 patch.object(module, 'dispatch') as send:

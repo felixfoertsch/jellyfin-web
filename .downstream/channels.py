@@ -29,8 +29,8 @@ def release_info(data: dict) -> dict[str, str]:
 
 
 def resolve(channel: str) -> dict[str, str]:
-    if channel == 'nightly':
-        return {'upstream_ref': 'refs/heads/master', 'version': 'nightly'}
+    if channel == 'edge':
+        return {'upstream_ref': 'refs/heads/master', 'version': 'edge'}
     if channel != 'release':
         raise ValueError('Unknown channel.')
     headers = {'Accept': 'application/vnd.github+json',
@@ -46,9 +46,9 @@ def aliases(channel: str, version: str) -> list[str]:
     if channel == 'release':
         if not re.fullmatch(r'[0-9]+\.[0-9]+(?:\.[0-9]+)?', version):
             raise ValueError('Unsafe release version.')
-        return ['latest', 'stable', version]
-    if channel == 'nightly' and version == 'nightly':
-        return ['nightly', 'edge']
+        return ['latest', version]
+    if channel == 'edge' and version == 'edge':
+        return ['edge']
     raise ValueError('Unknown or inconsistent channel.')
 
 
@@ -94,7 +94,7 @@ def plan(channel: str, version: str, source: str, tree: str, run_id: str,
         raise ValueError('Expected numeric workflow run and attempt IDs.')
     image_aliases = aliases(channel, version)
     # Source tree, rather than commit parent/time, avoids rebuilding releases just
-    # because nightly master advanced. Base-image refreshes require explicit rebuild.
+    # because the upstream default branch advanced. Base-image refreshes require explicit rebuild.
     # Legacy weekly markers cause one verified publication under the new marker.
     marker = f'{channel}-tree-{tree}'
     build_tag = f'{channel}-sha-{source}-run-{run_id}-{attempt}'
@@ -161,7 +161,7 @@ def outputs(values: dict[str, str]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=['resolve', 'plan', 'promote'])
-    parser.add_argument('channel', choices=['release', 'nightly'])
+    parser.add_argument('channel', choices=['release', 'edge'])
     args = parser.parse_args()
     if args.command == 'resolve':
         outputs(resolve(args.channel))

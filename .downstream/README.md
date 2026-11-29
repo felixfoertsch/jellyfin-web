@@ -5,12 +5,12 @@ patch queue. They are published in **one existing GHCR package**:
 
 | Image tags | Selected upstream source |
 | --- | --- |
-| `latest`, `stable` | Latest official published, non-prerelease Jellyfin Web **release tag**, plus our patches |
-| `nightly`, `edge` | Latest commit on `jellyfin/jellyfin-web` **master**, plus our patches |
+| `latest` | Latest official published, non-prerelease Jellyfin Web **release tag**, plus our patches |
+| `edge` | Latest commit on the `jellyfin/jellyfin-web` **default branch**, plus our patches |
 | Numeric version, e.g. `12.1` | That official release with the downstream patches/tooling used when built |
 
-The release channel never falls back to master. The nightly channel never writes
-`latest` or `stable`. A failing patch is never silently omitted. No running
+The release channel never falls back to the upstream default branch. The edge channel never writes
+`latest`. A failing patch is never silently omitted. No running
 container is restarted or upgraded by this repository's workflows.
 
 The initial application and regression-test patch is commit
@@ -60,7 +60,7 @@ builds; mismatched dispatches fail before planning. Dispatch failure fails the
 job; the next scheduled run starts from new control and recovers. Built-in job
 token must permit this atomic update while preserving workflow bytes; no personal
 token fallback exists. Upstream workflows stay absent from executable fork CI.
- Generated `main` follows upstream master plus **one tooling commit, one
+ Generated `main` follows the upstream default branch plus **one tooling commit, one
 commit per accepted patch, and one queue-removal commit**, including exact
 reverse-verified upstream adoptions. The default branch's scheduled workflow
 checks out `patch-queue`, rebuilds
@@ -73,7 +73,7 @@ headline; each applied patch commit adds its own list item, in series order
 unchanged. Upstream-adopted patches remain linked in the accepted list.
 
 After successful catch-up, `main` is **2 + accepted patches ahead, zero behind**
-upstream master. Later upstream pushes or failed checks can leave it behind until
+the upstream default branch. Later upstream pushes or failed checks can leave it behind until
 the next successful run. Edit tooling and patches on `patch-queue`, not `main`.
 
 Release source is reconstructed from the **exact official release tag**, including
@@ -109,7 +109,7 @@ Each channel:
    channel isolation, freshness gates, and image promotion.
 2. Resolves its fixed upstream ref. Release selection queries upstream's
    `releases/latest`, rejects drafts/prereleases, and uses its exact tag rather
-   than `target_commitish`. Nightly selects `refs/heads/master`.
+   than `target_commitish`. Edge selects `refs/heads/master`.
 3. Reconstructs upstream plus the locally stored patch queue. Dispatch payloads
    never supply a repository, source ref, patch, or shell command.
 4. Skips compilation when the exact source tree and all channel aliases already
@@ -122,7 +122,7 @@ Each channel:
 7. Rechecks the selected upstream ref and commit after the build. If upstream
    moved, it leaves main and rolling tags untouched and requests an immediate
    catch-up workflow through `repository_dispatch`.
-8. If still current, publishes validated source (nightly main or release source
+8. If still current, publishes validated source (edge main or release source
    tag), then promotes the already-built index **by digest**, without another
    compilation, to that channel's aliases and success marker. Promotion verifies
    both architectures and checks every resulting alias.
@@ -131,7 +131,7 @@ Each channel:
 
 The exact upstream ref/commit is recorded in `.downstream/upstream.json`, commit
 metadata, image labels and `/web/downstream-build.json`. Release rebuild skipping
-uses the source **tree**, not commit parent/time, so nightly-only history changes
+uses the source **tree**, not commit parent/time, so edge-only history changes
 do not force a release rebuild. Patch/tooling changes do.
 
 ### Timing is best-effort, not a zero-lag guarantee
@@ -187,10 +187,10 @@ References:
 
 ```text
 ghcr.io/felixfoertsch/jellyfin-web:latest
-ghcr.io/felixfoertsch/jellyfin-web:nightly
+ghcr.io/felixfoertsch/jellyfin-web:edge
 ghcr.io/felixfoertsch/jellyfin-web:12.1
 ghcr.io/felixfoertsch/jellyfin-web:release-sha-<source-sha>-run-<run-id>-<attempt>
-ghcr.io/felixfoertsch/jellyfin-web:nightly-sha-<source-sha>-run-<run-id>-<attempt>
+ghcr.io/felixfoertsch/jellyfin-web:edge-sha-<source-sha>-run-<run-id>-<attempt>
 ```
 
 The numeric version is an example; a release receives a version tag when built
@@ -198,13 +198,13 @@ as upstream's latest official release. There is no historical backfill. Numeric
 tags can change with downstream patches/tooling and base-image refreshes; pin a
 unique build tag or digest for an exact rollout/rollback. A unique candidate tag
 may exist even if freshness checking prevented its promotion to the rolling tag.
-Internal `release-tree-<tree>` / `nightly-tree-<tree>` tags mark successful
+Internal `release-tree-<tree>` / `edge-tree-<tree>` tags mark successful
 promotions without date expiry. Legacy weekly markers require one verified build
 under the new marker; old tags remain untouched.
 
 `latest` means the latest official **Web** release plus patches, not guaranteed
 compatibility with every older Jellyfin server. Match the Web/server release
-series and test playback before adopting a new image. `nightly` is development
+series and test playback before adopting a new image. `edge` is development
 code. The workflow publishes images; it never upgrades running containers.
 
 Architectures: `linux/amd64`, `linux/arm64`. Internal HTTP port: `8080`.
@@ -224,7 +224,7 @@ be empty for the supplied configuration. A `/jellyfin` prefix needs proxy change
 ```bash
 export JELLYFIN_DOCKER_NETWORK=your_existing_jellyfin_network
 export JELLYFIN_SERVER=jellyfin:8096
-export JELLYFIN_WEB_TAG=latest  # release; use nightly for upstream master
+export JELLYFIN_WEB_TAG=latest  # release; use edge for the upstream default branch
 
 docker compose -f .downstream/compose.yaml pull jellyfin-web
 docker compose -f .downstream/compose.yaml up -d jellyfin-web

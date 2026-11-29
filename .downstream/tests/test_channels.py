@@ -19,7 +19,7 @@ class ChannelTests(unittest.TestCase):
         return module.release_info({**data, **changes})
 
     def plan(self, channel='release', **changes):
-        args = dict(channel=channel, version='12.1' if channel == 'release' else 'nightly',
+        args = dict(channel=channel, version='12.1' if channel == 'release' else 'edge',
                     source='a' * 40, tree='b' * 40, run_id='123', attempt='1',
                     now=datetime(2026, 10, 2, tzinfo=timezone.utc), inspect=lambda _: None,
                     release_tags=lambda: [])
@@ -37,21 +37,21 @@ class ChannelTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.release(**changes)
 
-    def test_nightly_never_requests_latest_release(self):
+    def test_edge_never_requests_latest_release(self):
         with patch.object(module.urllib.request, 'urlopen', side_effect=AssertionError('No API request')):
-            self.assertEqual(module.resolve('nightly')['upstream_ref'], 'refs/heads/master')
+            self.assertEqual(module.resolve('edge')['upstream_ref'], 'refs/heads/master')
 
     def test_channels_have_disjoint_aliases(self):
         release = set(module.aliases('release', '12.1'))
-        nightly = set(module.aliases('nightly', 'nightly'))
-        self.assertEqual(release, {'latest', 'stable', '12.1'})
-        self.assertEqual(nightly, {'nightly', 'edge'})
-        self.assertFalse(release & nightly)
+        edge = set(module.aliases('edge', 'edge'))
+        self.assertEqual(release, {'latest', '12.1'})
+        self.assertEqual(edge, {'edge'})
+        self.assertFalse(release & edge)
 
-    def test_nightly_plan_cannot_publish_latest(self):
-        tags = self.plan('nightly')['tags'].splitlines()
-        self.assertFalse(any(tag.endswith(':latest') or tag.endswith(':stable') for tag in tags))
-        self.assertEqual(self.plan('nightly')['source_tag'], '')
+    def test_edge_plan_cannot_publish_latest(self):
+        tags = self.plan('edge')['tags'].splitlines()
+        self.assertFalse(any(tag.endswith(':latest') for tag in tags))
+        self.assertEqual(self.plan('edge')['source_tag'], '')
 
     def test_release_has_unique_build_and_corresponding_source_tags(self):
         result = self.plan(release_tags=lambda: ['v12.1-2026.10.02.1', 'v12.1-2026.10.02.3'], upstream_tag='v12.1')
@@ -72,7 +72,7 @@ class ChannelTests(unittest.TestCase):
                        inspect=lambda _: digest, run=run, identity=result['release_identity'])
         self.assertIn(module.IMAGE + ':' + result['source_tag'], run.call_args.args[0])
         with self.assertRaises(ValueError):
-            module.promote('nightly', 'nightly', self.plan('nightly')['marker'], digest,
+            module.promote('edge', 'edge', self.plan('edge')['marker'], digest,
                            inspect=lambda _: digest, run=run, identity=result['source_tag'])
 
     def test_workflow_only_trusts_patch_queue_and_retains_publication_gates(self):
@@ -115,10 +115,10 @@ class ChannelTests(unittest.TestCase):
 
     def test_unchanged_publication_skips_across_weeks_and_years(self):
         digest = 'sha256:' + 'a' * 64
-        for channel in ['release', 'nightly']:
+        for channel in ['release', 'edge']:
             first = self.plan(channel)
             published = {module.IMAGE + ':' + tag: digest
-                         for tag in [first['marker'], *module.aliases(channel, '12.1' if channel == 'release' else 'nightly')]}
+                         for tag in [first['marker'], *module.aliases(channel, '12.1' if channel == 'release' else 'edge')]}
             for date in [datetime(2026, 10, 9, tzinfo=timezone.utc),
                          datetime(2027, 1, 1, tzinfo=timezone.utc)]:
                 with self.subTest(channel=channel, date=date):
@@ -130,10 +130,10 @@ class ChannelTests(unittest.TestCase):
 
     def test_changed_tree_and_incomplete_publications_rebuild(self):
         digest = 'sha256:' + 'a' * 64
-        for channel in ['release', 'nightly']:
+        for channel in ['release', 'edge']:
             first = self.plan(channel)
             refs = [module.IMAGE + ':' + tag for tag in
-                    [first['marker'], *module.aliases(channel, '12.1' if channel == 'release' else 'nightly')]]
+                    [first['marker'], *module.aliases(channel, '12.1' if channel == 'release' else 'edge')]]
             published = dict.fromkeys(refs, digest)
             self.assertEqual(self.plan(channel, tree='c' * 40, inspect=published.get)['build'], 'true')
             for ref in refs:
@@ -156,7 +156,7 @@ class ChannelTests(unittest.TestCase):
         self.assertEqual(first, new_parent)
 
     def test_invalid_tag_inputs_are_rejected(self):
-        for changes in [{'version': 'nightly'}, {'source': 'short'}, {'tree': 'bad'},
+        for changes in [{'version': 'edge'}, {'source': 'short'}, {'tree': 'bad'},
                         {'run_id': '../bad'}, {'attempt': 'bad\nvalue'}]:
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.plan(**changes)
@@ -176,14 +176,14 @@ class ChannelTests(unittest.TestCase):
             self.assertIsNone(module.inspect_digest('test:tag'))
 
     def test_candidate_never_contains_a_rolling_alias(self):
-        for channel in ['nightly', 'release']:
+        for channel in ['edge', 'release']:
             result = self.plan(channel)
             self.assertEqual(result['candidate_image'], module.IMAGE + ':' + result['build_tag'])
             self.assertNotIn('\n', result['candidate_image'])
 
     def test_promotion_uses_candidate_digest_without_rebuild(self):
         digest = 'sha256:' + 'a' * 64
-        for channel, version in [('nightly', 'nightly'), ('release', '12.1')]:
+        for channel, version in [('edge', 'edge'), ('release', '12.1')]:
             run = Mock()
             marker = self.plan(channel)['marker']
             module.promote(channel, version, marker, digest, inspect=lambda _: digest, run=run)
@@ -195,7 +195,7 @@ class ChannelTests(unittest.TestCase):
             self.assertEqual(promoted, expected)
 
     def test_promotion_rejects_cross_channel_marker_or_mutable_source(self):
-        for marker, digest in [(self.plan('nightly')['marker'], 'sha256:' + 'a' * 64),
+        for marker, digest in [(self.plan('edge')['marker'], 'sha256:' + 'a' * 64),
                                (self.plan()['marker'], 'latest')]:
             run = Mock()
             with self.assertRaises(ValueError):
@@ -213,7 +213,7 @@ class ChannelTests(unittest.TestCase):
         digest = 'sha256:' + 'a' * 64
         with self.assertRaisesRegex(RuntimeError, 'Incomplete'):
             module.promote('release', '12.1', self.plan()['marker'], digest,
-                           inspect=lambda ref: None if ref.endswith(':stable') else digest,
+                           inspect=lambda ref: None if ref.endswith(':latest') else digest,
                            run=Mock())
 
 

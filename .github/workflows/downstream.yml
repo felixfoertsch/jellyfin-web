@@ -20,9 +20,8 @@ on:
         default: false
 
 # Coalesce wake-ups, but never cancel a running publisher halfway through.
-# Retain the old group so legacy and new publishers cannot overlap.
 concurrency:
-  group: downstream-master
+  group: downstream-main
   cancel-in-progress: false
 
 permissions:
@@ -96,7 +95,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        channel: [release, nightly]
+        channel: [release, edge]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -119,7 +118,7 @@ jobs:
           echo "main_sha=$(git ls-remote origin refs/heads/main | cut -f1)" >> "$GITHUB_OUTPUT"
           echo "patch_queue_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve official release or upstream master
+      - name: Resolve official release or upstream default branch
         id: channel
         env:
           GH_TOKEN: ${{ github.token }}
@@ -235,7 +234,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        channel: [release, nightly]
+        channel: [release, edge]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

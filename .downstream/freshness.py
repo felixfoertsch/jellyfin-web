@@ -70,7 +70,7 @@ def dispatch() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('channel', choices=['release', 'nightly'])
+    parser.add_argument('channel', choices=['release', 'edge'])
     parser.add_argument('--dispatch-if-changed', action='store_true')
     args = parser.parse_args()
     result = check(args.channel, os.environ['UPSTREAM_REF'], os.environ['UPSTREAM_SHA'])

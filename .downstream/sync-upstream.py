@@ -151,7 +151,7 @@ def sync(root: Path, upstream_url: str | None = None, upstream_ref: str | None =
 
             def update_readme() -> None:
                 links = ', '.join(patch_links)
-                readme.write_text('This fork follows upstream [Jellyfin Web](https://github.com/jellyfin/jellyfin-web) with accepted patches in order: ' + (links or 'none') + '. `patch-queue` owns patches and workflows; generated `main` contains upstream source plus complete accepted queue. Nightly builds follow upstream default branch; stable builds follow upstream releases.\n\n'
+                readme.write_text('This fork follows upstream [Jellyfin Web](https://github.com/jellyfin/jellyfin-web) with accepted patches in order: ' + (links or 'none') + '. `patch-queue` owns patches and workflows; generated `main` contains upstream source plus complete accepted queue. Edge builds follow upstream default branch; release builds follow upstream releases.\n\n'
                                   '# Patched Jellyfin Web\n\n'
                                   'Applied patches, oldest first:\n\n'
                                   + ''.join(patch_items) + '\n---\n\n' + upstream_readme)

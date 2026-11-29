@@ -18,7 +18,7 @@ class PublishTests(unittest.TestCase):
     def test_untrusted_control_and_channel_never_reach_actuator(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'candidate.json'
-            for control, channel in [('b' * 40, 'release'), ('a' * 40, 'nightly')]:
+            for control, channel in [('b' * 40, 'release'), ('a' * 40, 'edge')]:
                 path.write_text(json.dumps({'CONTROL_SHA': control, 'CHANNEL': channel}))
                 with patch.dict(os.environ, CONTROL_SHA='a' * 40, CHANNEL='release'), patch.object(module.subprocess, 'check_output') as network:
                     with self.assertRaisesRegex(ValueError, 'mismatch'):

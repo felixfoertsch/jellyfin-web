@@ -56,7 +56,7 @@ def publish(path: Path) -> None:
             if check(channel, evidence['UPSTREAM_REF'], evidence['UPSTREAM_SHA'])['current'] != 'true':
                 dispatch()
                 return
-            if channel == 'nightly':
+            if channel == 'edge':
                 subprocess.run(['bash', str(control / 'push-source.sh')], cwd=source, env=env, check=True)
             elif evidence['BUILT'] == 'true':
                 subprocess.run(['bash', str(control / 'push-release-source.sh')], cwd=source, env=env, check=True)
