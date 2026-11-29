@@ -71,6 +71,28 @@ class ControlTests(SyncTests):
             module.sync(self.fork, control=True)
         self.assert_unchanged(before)
 
+    def test_control_keeps_agent_instructions_out_of_published_source(self):
+        module.sync(self.fork, control=True)
+        write(self.fork, 'AGENTS.md', '- deploy: experimental\n')
+        before = commit(self.fork, 'Declare project rules')
+        self.assertEqual(module.sync(self.fork, control=True)['source_sha'], before)
+        write(self.up, 'setting2.txt', 'new\n')
+        commit(self.up, 'Advance upstream')
+        module.sync(self.fork, control=True)
+        self.assertEqual((self.fork / 'AGENTS.md').read_text(), '- deploy: experimental\n')
+        module.sync(self.fork, omit_queue=True)
+        self.assertFalse((self.fork / 'AGENTS.md').exists())
+
+    def test_control_refuses_upstream_agent_instructions(self):
+        module.sync(self.fork, control=True)
+        write(self.fork, 'AGENTS.md', '- deploy: experimental\n')
+        before = commit(self.fork, 'Declare project rules')
+        write(self.up, 'AGENTS.md', 'upstream rules\n')
+        commit(self.up, 'Add upstream rules')
+        with self.assertRaisesRegex(RuntimeError, 'collision'):
+            module.sync(self.fork, control=True)
+        self.assert_unchanged(before)
+
     def test_control_accepts_known_already_applied_patch(self):
         write(self.fork, 'setting.txt', 'default=ask\n')
         commit(self.fork, 'Previously applied accepted patch')

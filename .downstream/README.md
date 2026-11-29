@@ -31,8 +31,9 @@ not used: old fork edits cannot silently survive outside the patch queue.
 
 `patch-queue` is the default branch and owns maintained tooling and the patch
 queue. Every scheduled run first reconstructs it from the actual upstream default
-branch, the complete accepted queue, and the explicit `.downstream/` plus
-`.github/workflows/downstream.yml` control overlay. Root README content comes
+branch, the complete accepted queue, and the explicit `.downstream/`,
+`.github/workflows/downstream.yml` and `AGENTS.md` control overlay (`AGENTS.md`
+never enters published source). Root README content comes
 from fresh upstream with the ordered patch preface; old application files are
 never copied. Unknown source edits, upstream ownership collisions, changed
 upstream repository/default branch, or rewritten upstream ancestry stop refresh.
@@ -84,7 +85,7 @@ unforced source-tag push reserves identity and fails closed on collisions before
 container aliases move. Existing immutable tags remain unchanged.
 Release history is also the selected release plus tooling and applied patches.
 
-Only `.downstream/` and `.github/workflows/` are maintained directly. Other edits
+Only `.downstream/`, `.github/workflows/` and `AGENTS.md` are maintained directly. Other edits
 must be made as patch files and listed in `.downstream/series`, or the next sync
 will replace them. Upstream workflow files remain in Git history but are not
 installed in the fork's executable workflow tree.

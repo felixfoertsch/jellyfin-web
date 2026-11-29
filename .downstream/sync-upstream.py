@@ -46,6 +46,9 @@ def sync(root: Path, upstream_url: str | None = None, upstream_ref: str | None =
     upstream = git(root, 'rev-parse', 'FETCH_HEAD^{commit}').stdout.strip()
     if git(root, 'ls-tree', upstream, '--', '.downstream').stdout.strip():
         raise RuntimeError('Upstream now owns .downstream; reconcile this reserved path manually.')
+    agents = control and git(root, 'ls-tree', base, '--', 'AGENTS.md').stdout.strip()
+    if agents and git(root, 'ls-tree', upstream, '--', 'AGENTS.md').stdout.strip():
+        raise RuntimeError('Upstream ownership collision: AGENTS.md')
     if control and not is_ancestor(root, config['commit'], upstream):
         raise RuntimeError('Previous upstream is not ancestor of selected upstream.')
     if control and audit and config.get('control_refresh') == 1:
@@ -137,6 +140,9 @@ def sync(root: Path, upstream_url: str | None = None, upstream_ref: str | None =
             if control:
                 git(candidate, 'restore', '--source=' + base, '--staged', '--worktree',
                     '--', '.github/workflows/downstream.yml')
+                if agents:
+                    git(candidate, 'restore', '--source=' + base, '--staged', '--worktree',
+                        '--', 'AGENTS.md')
             config['ref'] = ref
             config['commit'] = upstream
             if control:
