@@ -168,6 +168,29 @@ class SyncTests(unittest.TestCase):
         first = git(self.fork, 'rev-parse', 'HEAD')
         self.assertEqual(self.sync()['source_sha'], first)
 
+    def test_up_next_back_button_patch_survives_reconstruction(self) -> None:
+        root = SCRIPT.parent.parent
+        patch_name = '0004-keep-back-button-visible-during-up-next.patch'
+        self.assertIn(patch_name, (SCRIPT.parent / 'series').read_text().splitlines())
+        upstream = json.loads((SCRIPT.parent / 'upstream.json').read_text())['commit']
+        page = 'src/apps/modern/routes/video/index.tsx'
+        for path in ('src/apps/legacy/controllers/playback/video/index.js', page,
+                     'src/constants/eventType.ts', 'src/styles/videoosd.scss'):
+            write(self.up, path, git(root, 'show', upstream + ':' + path) + '\n')
+        commit(self.up, 'Add upstream video header')
+        write(self.fork, '.downstream/series', patch_name + '\n')
+        write(self.fork, '.downstream/patches/' + patch_name,
+              (SCRIPT.parent / 'patches' / patch_name).read_text())
+        commit(self.fork, 'Accept up next back button')
+
+        self.sync()
+        self.assertIn('in={isVisible || isUpNextVisible}', (self.fork / page).read_text())
+        self.assertTrue((self.fork / page.replace('.tsx', '.test.tsx')).is_file())
+        self.assertIn('0004 Keep back button visible during up next',
+                      (self.fork / 'README.md').read_text())
+        first = git(self.fork, 'rev-parse', 'HEAD')
+        self.assertEqual(self.sync()['source_sha'], first)
+
     def test_second_identical_sync_does_not_create_an_empty_commit(self) -> None:
         first = self.sync()
         second = self.sync()
