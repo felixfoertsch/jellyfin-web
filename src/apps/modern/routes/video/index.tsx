@@ -16,10 +16,15 @@ import Typography from '@mui/material/Typography';
 const VideoPage: FC = () => {
     const documentRef = useRef<Document>(document);
     const [ isVisible, setIsVisible ] = useState(true);
+    const [ isUpNextVisible, setIsUpNextVisible ] = useState(false);
     const [ videoTitle, setVideoTitle ] = useState<string>('');
 
     const onShowVideoOsd = (_e: Event, isShowing: boolean) => {
         setIsVisible(isShowing);
+    };
+
+    const onShowVideoUpNext = (_e: Event, isShowing: boolean) => {
+        setIsUpNextVisible(isShowing);
     };
 
     const onTitleChange = (_e: Event, title: string) => {
@@ -31,12 +36,14 @@ const VideoPage: FC = () => {
 
         if (doc) {
             Events.on(doc, EventType.SHOW_VIDEO_OSD, onShowVideoOsd);
+            Events.on(doc, EventType.SHOW_VIDEO_UP_NEXT, onShowVideoUpNext);
             Events.on(doc, EventType.VIDEO_TITLE_CHANGE, onTitleChange);
         }
 
         return () => {
             if (doc) {
                 Events.off(doc, EventType.SHOW_VIDEO_OSD, onShowVideoOsd);
+                Events.off(doc, EventType.SHOW_VIDEO_UP_NEXT, onShowVideoUpNext);
                 Events.off(doc, EventType.VIDEO_TITLE_CHANGE, onTitleChange);
             }
         };
@@ -44,8 +51,9 @@ const VideoPage: FC = () => {
 
     return (
         <>
+            {/* The back button must stay reachable while up next is shown */}
             <Fade
-                in={isVisible}
+                in={isVisible || isUpNextVisible}
                 easing='fade-out'
             >
                 <Box
@@ -65,14 +73,18 @@ const VideoPage: FC = () => {
                         isBackButtonAvailable
                         isUserMenuAvailable={false}
                         buttons={
-                            <>
-                                <SyncPlayButton />
-                                <RemotePlayButton />
-                            </>
+                            <Fade in={isVisible}>
+                                <Box sx={{ display: 'flex' }}>
+                                    <SyncPlayButton />
+                                    <RemotePlayButton />
+                                </Box>
+                            </Fade>
                         }
                         className='videoOsd-appBar'
                     >
-                        <Typography>{videoTitle}</Typography>
+                        <Fade in={isVisible}>
+                            <Typography>{videoTitle}</Typography>
+                        </Fade>
                     </AppToolbar>
                 </Box>
             </Fade>
