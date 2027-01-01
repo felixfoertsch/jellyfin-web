@@ -49,6 +49,11 @@
     opacity: 0;
 }
 
+.osdHeader-backOnly .pageTitle,
+.osdHeader-backOnly .headerRight {
+    visibility: hidden;
+}
+
 .osdHeader .headerTop {
     pointer-events: all;
     max-height: 3.5em;
