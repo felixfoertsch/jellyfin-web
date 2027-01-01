@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/jellyfin/jellyfin-web.git",
+  "ref": "refs/heads/master",
+  "commit": "039ea518c7ab7bb0b24f69316fcf089ea7af7369",
+  "control_refresh": 1
+}
